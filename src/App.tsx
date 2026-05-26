@@ -7,6 +7,7 @@ import MandatoryAssessments from './components/MandatoryAssessments';
 import ExternalHire from './components/ExternalHire';
 import Reports from './components/Reports';
 import PlanSelector from './components/PlanSelector';
+import AssessmentDetail from './components/AssessmentDetail';
 
 interface Plan {
   id: string;
@@ -20,6 +21,7 @@ function App() {
   const [activeScreen, setActiveScreen] = useState('dashboard');
   const [showPlanSelector, setShowPlanSelector] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<Plan | null>(null);
+  const [detailAssessment, setDetailAssessment] = useState<{ data: any; fromScreen: string } | null>(null);
 
   const handleLogin = () => {
     setShowPlanSelector(true);
@@ -46,17 +48,31 @@ function App() {
     setShowPlanSelector(true);
   };
 
+  const handleViewDetail = (assessment: any, fromScreen: string) => {
+    setDetailAssessment({ data: assessment, fromScreen });
+    setActiveScreen('assessment-detail');
+  };
+
   const renderScreen = () => {
+    if (activeScreen === 'assessment-detail' && detailAssessment) {
+      return (
+        <AssessmentDetail
+          assessment={detailAssessment.data}
+          fromScreen={detailAssessment.fromScreen}
+          onNavigate={(screen) => { setDetailAssessment(null); handleNavigate(screen); }}
+        />
+      );
+    }
     switch (activeScreen) {
       case 'dashboard':
         return <Dashboard onNavigate={handleNavigate} />;
       case 'assessments':
       case 'assessments-list':
-        return <Assessments onNavigate={handleNavigate} />;
+        return <Assessments onNavigate={handleNavigate} selectedPlan={selectedPlan} onViewDetail={(a) => handleViewDetail(a, 'assessments')} />;
       case 'mandatory-assessments':
-        return <MandatoryAssessments onNavigate={handleNavigate} />;
+        return <MandatoryAssessments onNavigate={handleNavigate} onViewDetail={(a) => handleViewDetail(a, 'mandatory-assessments')} />;
       case 'external-hire':
-        return <ExternalHire onNavigate={handleNavigate} />;
+        return <ExternalHire onNavigate={handleNavigate} onViewDetail={(a) => handleViewDetail(a, 'external-hire')} />;
       case 'reports':
       case 'assessment-reports':
       case 'internal-reports':

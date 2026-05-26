@@ -282,7 +282,7 @@ const Reports = ({ onNavigate, initialTab = 'internal' }: ReportsProps) => {
         <div className="r-filters-row">
           <FilterDropdown label="Status" value={statusFilter} onChange={setStatusFilter} options={[{ label: 'All', value: '' }, { label: 'Pending', value: 'Pending' }, { label: 'Completed', value: 'Completed' }, { label: 'Lapsed - Not Attempted', value: 'Lapsed - Not Attempted' }]} />
           <FilterDropdown label="Result" value={resultFilter} onChange={setResultFilter} options={[{ label: 'All', value: '' }, { label: 'Pass', value: 'Pass' }, { label: 'Fail', value: 'Fail' }]} />
-          <FilterDropdown label="Level" value={level} onChange={setLevel} options={['All', 'Basic', 'Intermediate', 'Advance']} />
+          <FilterDropdown label="Level" value={level} onChange={setLevel} options={['All', 'Basic', 'Basic to Intermediate', 'Intermediate', 'Intermediate to Advanced', 'Advanced', 'Basic to Advanced']} />
           <FilterDropdown label="Domain" value={domain} onChange={setDomain} options={['All', 'Accounting', 'Auditing', 'Tax', 'Others']} />
           <div className="r-filter-date-wrap">
             <span className="r-filter-date-label">Assigned On</span>

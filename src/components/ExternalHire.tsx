@@ -1,23 +1,25 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import './ExternalHire.css';
 
+const LEVEL_ORDER = ['Basic', 'Basic to Intermediate', 'Intermediate', 'Intermediate to Advanced', 'Advanced', 'Basic to Advanced'];
+
 const assessmentData = [
-  { name: 'QuickBooks - QBO', level: 'Intermediate', questionTypes: [{ type: 'MCQ', count: 20 }], duration: '40', invited: 2, completedNum: 1, completedDen: 2 },
+  { name: 'QuickBooks - QBO', level: 'Basic to Intermediate', questionTypes: [{ type: 'MCQ', count: 20 }], duration: '40', invited: 2, completedNum: 1, completedDen: 2 },
   { name: 'QuickBooks - QBO', level: 'Basic', questionTypes: [{ type: 'MCQ', count: 20 }], duration: '40', invited: 0, completedNum: 0, completedDen: 0 },
   { name: 'CCH Axcess + ProSystem fx Audit Software', level: 'Basic', questionTypes: [{ type: 'MCQ', count: 20 }, { type: 'SIM', count: 4 }], duration: '40', invited: 1, completedNum: 0, completedDen: 1 },
   { name: 'UltraTax Software', level: 'Basic', questionTypes: [{ type: 'MCQ', count: 20 }, { type: 'SUB', count: 5 }], duration: '40', invited: 1, completedNum: 0, completedDen: 1 },
-  { name: 'Lacerte Tax Software', level: 'Basic', questionTypes: [{ type: 'MCQ', count: 15 }, { type: 'SIM', count: 3 }, { type: 'SUB', count: 2 }], duration: '40', invited: 1, completedNum: 0, completedDen: 1 },
+  { name: 'Lacerte Tax Software', level: 'Intermediate to Advanced', questionTypes: [{ type: 'MCQ', count: 15 }, { type: 'SIM', count: 3 }, { type: 'SUB', count: 2 }], duration: '40', invited: 1, completedNum: 0, completedDen: 1 },
   { name: 'Drake Tax Software', level: 'Basic', questionTypes: [{ type: 'MCQ', count: 20 }], duration: '40', invited: 0, completedNum: 0, completedDen: 0 },
   { name: 'CCH Axcess Tax Software', level: 'Basic', questionTypes: [{ type: 'AI Video' as string, count: undefined as number | undefined }], duration: '40', invited: 0, completedNum: 0, completedDen: 0 },
   { name: 'NPO Audit', level: 'Intermediate', questionTypes: [{ type: 'MCQ', count: 20 }, { type: 'AI Video', count: undefined as number | undefined }], duration: '40', invited: 0, completedNum: 0, completedDen: 0 },
   { name: 'Yellow Book (GAGAS)', level: 'Intermediate', questionTypes: [{ type: 'MCQ', count: 10 }, { type: 'SIM', count: 5 }, { type: 'SUB', count: 3 }, { type: 'AI Video', count: undefined as number | undefined }], duration: '40', invited: 1, completedNum: 0, completedDen: 1 },
   { name: 'NPO Audit', level: 'Basic', questionTypes: [{ type: 'MCQ', count: 20 }], duration: '40', invited: 3, completedNum: 2, completedDen: 3 },
-  { name: 'ProConnect Tax Software', level: 'Basic', questionTypes: [{ type: 'MCQ', count: 20 }], duration: '40', invited: 0, completedNum: 0, completedDen: 0 },
+  { name: 'ProConnect Tax Software', level: 'Basic to Advanced', questionTypes: [{ type: 'MCQ', count: 20 }], duration: '40', invited: 0, completedNum: 0, completedDen: 0 },
   { name: 'Sage 50 Accounting', level: 'Basic', questionTypes: [{ type: 'MCQ', count: 20 }, { type: 'SIM', count: 3 }], duration: '45', invited: 2, completedNum: 1, completedDen: 2 },
   { name: 'Xero Accounting', level: 'Intermediate', questionTypes: [{ type: 'MCQ', count: 20 }, { type: 'AI Video', count: undefined as number | undefined }], duration: '40', invited: 1, completedNum: 1, completedDen: 1 },
-  { name: 'Governmental Accounting', level: 'Advance', questionTypes: [{ type: 'MCQ', count: 25 }, { type: 'SUB', count: 5 }], duration: '60', invited: 0, completedNum: 0, completedDen: 0 },
+  { name: 'Governmental Accounting', level: 'Advanced', questionTypes: [{ type: 'MCQ', count: 25 }, { type: 'SUB', count: 5 }], duration: '60', invited: 0, completedNum: 0, completedDen: 0 },
   { name: 'Financial Reporting Standards', level: 'Intermediate', questionTypes: [{ type: 'MCQ', count: 20 }, { type: 'SIM', count: 5 }], duration: '50', invited: 3, completedNum: 2, completedDen: 3 },
-  { name: 'CPA Ethics and Professional Conduct', level: 'Basic', questionTypes: [{ type: 'MCQ', count: 20 }], duration: '40', invited: 0, completedNum: 0, completedDen: 0 },
+  { name: 'CPA Ethics and Professional Conduct', level: 'Advanced', questionTypes: [{ type: 'MCQ', count: 20 }], duration: '40', invited: 0, completedNum: 0, completedDen: 0 },
   { name: 'Tax Operations for Virtual Assistants', level: 'Basic', questionTypes: [{ type: 'MCQ', count: 20 }], duration: '40', invited: 0, completedNum: 0, completedDen: 0 },
   { name: 'Data Interpretation and Logical Reasoning', level: 'Intermediate', questionTypes: [{ type: 'MCQ', count: 20 }, { type: 'SUB', count: 5 }], duration: '40', invited: 0, completedNum: 0, completedDen: 0 },
   { name: 'Single Audit and Uniform Guidance', level: 'Basic', questionTypes: [{ type: 'MCQ', count: 20 }], duration: '40', invited: 0, completedNum: 0, completedDen: 0 },
@@ -31,6 +33,24 @@ const qTypeColors: Record<string, { bg: string; color: string; border: string }>
   'AI Video': { bg: '#fce7f3', color: '#be185d', border: '#fbcfe8' },
   'ESSAY': { bg: '#f1f5f9', color: '#475569', border: '#cbd5e1' },
 };
+
+const DURATION_PER_TYPE: Record<string, number> = {
+  'MCQ':      2,
+  'SIM':      5,
+  'SUB':      3,
+  'AI Video': 10,
+  'ESSAY':    5,
+};
+
+function calcDuration(questionTypes: any[], toggles: Record<string, boolean>): number {
+  return questionTypes.reduce((total: number, qt: any) => {
+    if (toggles[qt.type] === false) return total;
+    const mins = qt.count
+      ? qt.count * (DURATION_PER_TYPE[qt.type] ?? 2)
+      : (DURATION_PER_TYPE[qt.type] ?? 10);
+    return total + mins;
+  }, 0);
+}
 
 const PRICE_PER_ASSESSMENT = 99;
 const ITEMS_PER_PAGE = 10;
@@ -132,9 +152,10 @@ const Pagination = ({ currentPage, totalPages, totalRecords, itemsPerPage, onPag
 // ─── Main Component ────────────────────────────────────────────────────────────
 interface ExternalHireProps {
   onNavigate: (screen: string) => void;
+  onViewDetail?: (assessment: any) => void;
 }
 
-const ExternalHire = ({ onNavigate }: ExternalHireProps) => {
+const ExternalHire = ({ onNavigate, onViewDetail }: ExternalHireProps) => {
   const [search, setSearch] = useState('');
   const [level, setLevel] = useState('All');
   const [domain, setDomain] = useState('All');
@@ -169,6 +190,10 @@ const ExternalHire = ({ onNavigate }: ExternalHireProps) => {
     if (domain !== 'All') return false;
     if (questionType !== 'All' && !item.questionTypes.some((q) => q.type === questionType)) return false;
     return true;
+  }).sort((a, b) => {
+    const ai = LEVEL_ORDER.indexOf(a.level);
+    const bi = LEVEL_ORDER.indexOf(b.level);
+    return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
   });
 
   useEffect(() => { setCurrentPage(1); }, [search, level, domain, questionType, role, country]);
@@ -192,9 +217,7 @@ const ExternalHire = ({ onNavigate }: ExternalHireProps) => {
 
   const clearFilters = () => { setSearch(''); setLevel('All'); setDomain('All'); setQuestionType('All'); setRole('All'); setCountry('All'); };
 
-  const openAssignModal = () => {
-    if (selectedRows.length === 0) return;
-    const selected = selectedRows.map((idx) => ({ ...filteredData[idx], originalIdx: idx }));
+  const openModalWithAssessments = (selected: any[]) => {
     setModalAssessments(selected);
     const toggles: Record<number, Record<string, boolean>> = {};
     selected.forEach((a, i) => {
@@ -206,6 +229,16 @@ const ExternalHire = ({ onNavigate }: ExternalHireProps) => {
     setStep1Open(true);
     setStep2Open(true);
     setShowModal(true);
+  };
+
+  const openAssignModal = () => {
+    if (selectedRows.length === 0) return;
+    const selected = selectedRows.map((idx) => ({ ...filteredData[idx], originalIdx: idx }));
+    openModalWithAssessments(selected);
+  };
+
+  const openSingleAssignModal = (item: any, globalIdx: number) => {
+    openModalWithAssessments([{ ...item, originalIdx: globalIdx }]);
   };
 
   const closeModal = () => setShowModal(false);
@@ -306,7 +339,7 @@ const ExternalHire = ({ onNavigate }: ExternalHireProps) => {
             </svg>
             <input type="text" className="eh-search" placeholder="Search assessments..." value={search} onChange={(e) => setSearch(e.target.value)} />
           </div>
-          <FilterDropdown label="Level" value={level} onChange={setLevel} options={['All', 'Basic', 'Intermediate', 'Advance']} />
+          <FilterDropdown label="Level" value={level} onChange={setLevel} options={['All', ...LEVEL_ORDER]} />
           <FilterDropdown label="Domain" value={domain} onChange={setDomain} options={['All', 'Accounting', 'Auditing', 'Tax', 'Others']} />
           <FilterDropdown label="Question Type" value={questionType} onChange={setQuestionType} options={['All', 'MCQ', 'SIM', 'SUB', 'AI Video']} />
           <FilterDropdown label="Role" value={role} onChange={setRole} options={['All']} />
@@ -364,27 +397,27 @@ const ExternalHire = ({ onNavigate }: ExternalHireProps) => {
                         })}
                       </div>
                     </td>
-                    <td>{item.duration}</td>
+                    <td>{calcDuration(item.questionTypes, {})}</td>
                     <td><span className={item.invited > 0 ? 'eh-invited-green' : 'eh-invited-zero'}>{item.invited}</span></td>
                     <td>{item.completedDen > 0 ? `${item.completedNum}/${item.completedDen}` : '-'}</td>
                     <td>
                       <div className="eh-actions">
-                        <button className="eh-action-btn" title="Assign Users">
-                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7162EA" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <button className="eh-action-btn" title="Assign Users" disabled={selectedRows.length > 1} onClick={() => openSingleAssignModal(item, globalIdx)}>
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={selectedRows.length > 1 ? '#ccc' : '#7162EA'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                             <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
                             <circle cx="8.5" cy="7" r="4"></circle>
                             <line x1="20" y1="8" x2="20" y2="14"></line>
                             <line x1="23" y1="11" x2="17" y2="11"></line>
                           </svg>
                         </button>
-                        <button className="eh-action-btn" title="Send Notification">
-                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7162EA" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <button className="eh-action-btn" title="Send Notification" disabled={selectedRows.length > 1}>
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={selectedRows.length > 1 ? '#ccc' : '#7162EA'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                             <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
                             <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
                           </svg>
                         </button>
-                        <button className="eh-action-btn" title="View">
-                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7162EA" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <button className="eh-action-btn" title="View" disabled={selectedRows.length > 1} onClick={() => onViewDetail?.(item)}>
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={selectedRows.length > 1 ? '#ccc' : '#7162EA'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                             <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                             <circle cx="12" cy="12" r="3"></circle>
                           </svg>
@@ -605,7 +638,7 @@ const ExternalHire = ({ onNavigate }: ExternalHireProps) => {
 
               {/* Saved cards */}
               {[
-                { id: 'card-0', last4: '8522', name: 'NILESH',         expiry: '11/26' },
+                { id: 'card-0', last4: '8522', name: 'RAJ',            expiry: '11/26' },
                 { id: 'card-1', last4: '4242', name: 'THOMAS',         expiry: '11/26' },
                 { id: 'card-2', last4: '8521', name: 'THOMAS ANDERSON',expiry: '11/26' },
               ].map((card) => (

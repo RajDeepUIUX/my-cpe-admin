@@ -87,6 +87,8 @@
 .eh-actions { display: flex; gap: 4px; }
 .eh-action-btn { display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; border: none; background: none; border-radius: 8px; cursor: pointer; transition: all 0.2s; }
 .eh-action-btn:hover { background: #f0eeff; transform: scale(1.1); }
+.eh-action-btn:disabled { cursor: not-allowed; opacity: 0.4; }
+.eh-action-btn:disabled:hover { background: none; transform: none; }
 
 /* Pagination */
 .eh-pagination { display: flex; align-items: center; justify-content: space-between; padding: 16px 4px; flex-wrap: wrap; gap: 12px; flex-shrink: 0; background: #fff; border-top: 1px solid #f0f0f5; }

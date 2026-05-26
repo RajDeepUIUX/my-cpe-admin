@@ -225,6 +225,10 @@
   color: #333;
   flex: 1;
   font-family: inherit;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
 }
 
 .filter-dropdown-chevron {
@@ -278,6 +282,36 @@
 .filter-dropdown-item.selected:hover {
   background: #6355d4;
   color: #fff;
+}
+
+.filter-dropdown-item-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #333;
+}
+
+.filter-dropdown-item-check:hover {
+  background: #f5f3ff;
+  color: #7162EA;
+}
+
+.filter-check-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border: 2px solid #ccc;
+  border-radius: 4px;
+  flex-shrink: 0;
+  transition: all 0.15s;
+  background: #fff;
+}
+
+.filter-check-box.checked {
+  background: #7162EA;
+  border-color: #7162EA;
 }
 
 .btn-apply {
@@ -487,6 +521,16 @@
 .action-icon-btn:hover {
   background: #f0eeff;
   transform: scale(1.1);
+}
+
+.action-icon-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.action-icon-btn:disabled:hover {
+  background: none;
+  transform: none;
 }
 
 /* Ensure table fills container */
@@ -1349,6 +1393,12 @@
 
 .staff-td-email {
   color: #555;
+}
+
+.staff-td-readonly {
+  color: #555;
+  font-weight: 500;
+  white-space: nowrap;
 }
 
 /* Qualification tags */

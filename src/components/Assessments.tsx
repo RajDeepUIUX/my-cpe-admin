@@ -1,23 +1,26 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import './Assessments.css';
+import './ExternalHire.css';
+
+const LEVEL_ORDER = ['Basic', 'Basic to Intermediate', 'Intermediate', 'Intermediate to Advanced', 'Advanced', 'Basic to Advanced'];
 
 const assessmentData = [
-  { name: 'QuickBooks - QBO', level: 'Intermediate', questionTypes: [{ type: 'MCQ', count: 20 }], duration: '40', invited: 2, completedNum: 1, completedDen: 2 },
+  { name: 'QuickBooks - QBO', level: 'Basic to Intermediate', questionTypes: [{ type: 'MCQ', count: 20 }], duration: '40', invited: 2, completedNum: 1, completedDen: 2 },
   { name: 'QuickBooks - QBO', level: 'Basic', questionTypes: [{ type: 'MCQ', count: 20 }], duration: '40', invited: 0, completedNum: 0, completedDen: 0 },
   { name: 'CCH Axcess + ProSystem fx Audit Software', level: 'Basic', questionTypes: [{ type: 'MCQ', count: 20 }, { type: 'SIM', count: 4 }], duration: '40', invited: 1, completedNum: 0, completedDen: 1 },
   { name: 'UltraTax Software', level: 'Basic', questionTypes: [{ type: 'MCQ', count: 20 }, { type: 'SUB', count: 5 }], duration: '40', invited: 1, completedNum: 0, completedDen: 1 },
-  { name: 'Lacerte Tax Software', level: 'Basic', questionTypes: [{ type: 'MCQ', count: 15 }, { type: 'SIM', count: 3 }, { type: 'SUB', count: 2 }], duration: '40', invited: 1, completedNum: 0, completedDen: 1 },
+  { name: 'Lacerte Tax Software', level: 'Intermediate to Advanced', questionTypes: [{ type: 'MCQ', count: 15 }, { type: 'SIM', count: 3 }, { type: 'SUB', count: 2 }], duration: '40', invited: 1, completedNum: 0, completedDen: 1 },
   { name: 'Drake Tax Software', level: 'Basic', questionTypes: [{ type: 'MCQ', count: 20 }], duration: '40', invited: 0, completedNum: 0, completedDen: 0 },
   { name: 'CCH Axcess Tax Software', level: 'Basic', questionTypes: [{ type: 'AI Video' as string, count: undefined as number | undefined }], duration: '40', invited: 0, completedNum: 0, completedDen: 0 },
   { name: 'NPO Audit', level: 'Intermediate', questionTypes: [{ type: 'MCQ', count: 20 }, { type: 'AI Video', count: undefined as number | undefined }], duration: '40', invited: 0, completedNum: 0, completedDen: 0 },
   { name: 'Yellow Book (GAGAS)', level: 'Intermediate', questionTypes: [{ type: 'MCQ', count: 10 }, { type: 'SIM', count: 5 }, { type: 'SUB', count: 3 }, { type: 'AI Video', count: undefined as number | undefined }], duration: '40', invited: 1, completedNum: 0, completedDen: 1 },
   { name: 'NPO Audit', level: 'Basic', questionTypes: [{ type: 'MCQ', count: 20 }], duration: '40', invited: 3, completedNum: 2, completedDen: 3 },
-  { name: 'ProConnect Tax Software', level: 'Basic', questionTypes: [{ type: 'MCQ', count: 20 }], duration: '40', invited: 0, completedNum: 0, completedDen: 0 },
+  { name: 'ProConnect Tax Software', level: 'Basic to Advanced', questionTypes: [{ type: 'MCQ', count: 20 }], duration: '40', invited: 0, completedNum: 0, completedDen: 0 },
   { name: 'Sage 50 Accounting', level: 'Basic', questionTypes: [{ type: 'MCQ', count: 20 }, { type: 'SIM', count: 3 }], duration: '45', invited: 2, completedNum: 1, completedDen: 2 },
   { name: 'Xero Accounting', level: 'Intermediate', questionTypes: [{ type: 'MCQ', count: 20 }, { type: 'AI Video', count: undefined as number | undefined }], duration: '40', invited: 1, completedNum: 1, completedDen: 1 },
-  { name: 'Governmental Accounting', level: 'Advance', questionTypes: [{ type: 'MCQ', count: 25 }, { type: 'SUB', count: 5 }], duration: '60', invited: 0, completedNum: 0, completedDen: 0 },
+  { name: 'Governmental Accounting', level: 'Advanced', questionTypes: [{ type: 'MCQ', count: 25 }, { type: 'SUB', count: 5 }], duration: '60', invited: 0, completedNum: 0, completedDen: 0 },
   { name: 'Financial Reporting Standards', level: 'Intermediate', questionTypes: [{ type: 'MCQ', count: 20 }, { type: 'SIM', count: 5 }], duration: '50', invited: 3, completedNum: 2, completedDen: 3 },
-  { name: 'CPA Ethics and Professional Conduct', level: 'Basic', questionTypes: [{ type: 'MCQ', count: 20 }], duration: '40', invited: 0, completedNum: 0, completedDen: 0 },
+  { name: 'CPA Ethics and Professional Conduct', level: 'Advanced', questionTypes: [{ type: 'MCQ', count: 20 }], duration: '40', invited: 0, completedNum: 0, completedDen: 0 },
 ];
 
 const qTypeColors: Record<string, { bg: string; color: string; border: string }> = {
@@ -47,6 +50,7 @@ function calcDuration(questionTypes: any[], toggles: Record<string, boolean>): n
   }, 0);
 }
 
+const PRICE_PER_ASSESSMENT = 99;
 const ITEMS_PER_PAGE = 10;
 
 // ─── Mock Users & Groups ───────────────────────────────────────────────────────
@@ -147,6 +151,69 @@ const LabeledFilterDropdown = ({ label, value, onChange, options }: FilterDropdo
   );
 };
 
+// ─── Multi-Check Dropdown ──────────────────────────────────────────────────────
+interface MultiCheckDropdownProps {
+  label: string;
+  values: string[];
+  onChange: (vals: string[]) => void;
+  options: string[];
+}
+
+const MultiCheckDropdown = ({ label, values, onChange, options }: MultiCheckDropdownProps) => {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
+
+  const toggle = (opt: string) => {
+    if (values.includes(opt)) {
+      onChange(values.filter((v) => v !== opt));
+    } else {
+      onChange([...values, opt]);
+    }
+  };
+
+  const displayLabel = values.length === 0 ? label : values.join(', ');
+
+  return (
+    <div className="filter-dropdown labeled" ref={ref}>
+      <span className="filter-dropdown-label">{label}</span>
+      <div className={`filter-dropdown-trigger ${open ? 'open' : ''}`} onClick={() => setOpen((o) => !o)}>
+        <span className="filter-dropdown-value" style={{ color: values.length === 0 ? '#aaa' : '#333' }}>{displayLabel}</span>
+        <svg className={`filter-dropdown-chevron ${open ? 'open' : ''}`} width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#666" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+          <polyline points="6 9 12 15 18 9" />
+        </svg>
+      </div>
+      {open && (
+        <div className="filter-dropdown-menu">
+          {options.map((opt) => (
+            <div
+              key={opt}
+              className="filter-dropdown-item filter-dropdown-item-check"
+              onClick={() => toggle(opt)}
+            >
+              <span className={`filter-check-box ${values.includes(opt) ? 'checked' : ''}`}>
+                {values.includes(opt) && (
+                  <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="2 6 5 9 10 3" />
+                  </svg>
+                )}
+              </span>
+              {opt}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
 // ─── Pagination ────────────────────────────────────────────────────────────────
 interface PaginationProps {
   currentPage: number;
@@ -200,15 +267,25 @@ const Pagination = ({ currentPage, totalPages, totalRecords, itemsPerPage, onPag
 };
 
 // ─── Main Component ────────────────────────────────────────────────────────────
-interface AssessmentsProps {
-  onNavigate: (screen: string) => void;
+interface Plan {
+  id: string;
+  name: string;
+  price: number;
+  category: 'individual' | 'teams';
 }
 
-const Assessments = ({ onNavigate }: AssessmentsProps) => {
+interface AssessmentsProps {
+  onNavigate: (screen: string) => void;
+  selectedPlan?: Plan | null;
+  onViewDetail?: (assessment: any) => void;
+}
+
+const Assessments = ({ onNavigate, selectedPlan, onViewDetail }: AssessmentsProps) => {
+  const isTeamsRegular = selectedPlan?.id === 'teams-regular';
   const [search, setSearch] = useState('');
   const [level, setLevel] = useState('All');
   const [domain, setDomain] = useState('All');
-  const [questionType, setQuestionType] = useState('All');
+  const [questionTypes, setQuestionTypes] = useState<string[]>([]);
   const [role, setRole] = useState('All');
   const [country, setCountry] = useState('All');
   const [selectedRows, setSelectedRows] = useState<number[]>([]);
@@ -216,7 +293,18 @@ const Assessments = ({ onNavigate }: AssessmentsProps) => {
 
   // Modal state
   const [showModal, setShowModal] = useState(false);
+  const [showPayment, setShowPayment] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
+
+  // Payment modal state
+  const [selectedCard, setSelectedCard] = useState('card-2');
+  const [addingNewCard, setAddingNewCard] = useState(false);
+  const [newCardName, setNewCardName] = useState('');
+  const [newCardNumber, setNewCardNumber] = useState('');
+  const [newCardCvv, setNewCardCvv] = useState('');
+  const [newCardExpiry, setNewCardExpiry] = useState('');
+  const [saveCard, setSaveCard] = useState(false);
+  const [acceptTerms, setAcceptTerms] = useState(true);
   const [modalAssessments, setModalAssessments] = useState<any[]>([]);
   const [questionToggles, setQuestionToggles] = useState<Record<number, Record<string, boolean>>>({});
   const [step1Open, setStep1Open] = useState(true);
@@ -244,11 +332,15 @@ const Assessments = ({ onNavigate }: AssessmentsProps) => {
     if (search && !item.name.toLowerCase().includes(search.toLowerCase())) return false;
     if (level !== 'All' && item.level !== level) return false;
     if (domain !== 'All') return false;
-    if (questionType !== 'All' && !item.questionTypes.some((q) => q.type === questionType)) return false;
+    if (questionTypes.length > 0 && !item.questionTypes.some((q) => questionTypes.includes(q.type))) return false;
     return true;
+  }).sort((a, b) => {
+    const ai = LEVEL_ORDER.indexOf(a.level);
+    const bi = LEVEL_ORDER.indexOf(b.level);
+    return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
   });
 
-  useEffect(() => { setCurrentPage(1); }, [search, level, domain, questionType, role, country]);
+  useEffect(() => { setCurrentPage(1); }, [search, level, domain, questionTypes, role, country]);
 
   const totalPages = Math.ceil(filteredData.length / ITEMS_PER_PAGE);
   const paginatedData = filteredData.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
@@ -267,11 +359,9 @@ const Assessments = ({ onNavigate }: AssessmentsProps) => {
     }
   };
 
-  const clearFilters = () => { setSearch(''); setLevel('All'); setDomain('All'); setQuestionType('All'); setRole('All'); setCountry('All'); };
+  const clearFilters = () => { setSearch(''); setLevel('All'); setDomain('All'); setQuestionTypes([]); setRole('All'); setCountry('All'); };
 
-  const openAssignModal = () => {
-    if (selectedRows.length === 0) return;
-    const selected = selectedRows.map((idx) => ({ ...filteredData[idx], originalIdx: idx }));
+  const openModalWithAssessments = (selected: any[]) => {
     setModalAssessments(selected);
     const toggles: Record<number, Record<string, boolean>> = {};
     selected.forEach((a, i) => {
@@ -296,10 +386,41 @@ const Assessments = ({ onNavigate }: AssessmentsProps) => {
     setShowModal(true);
   };
 
+  const openAssignModal = () => {
+    if (selectedRows.length === 0) return;
+    const selected = selectedRows.map((idx) => ({ ...filteredData[idx], originalIdx: idx }));
+    openModalWithAssessments(selected);
+  };
+
+  const openSingleAssignModal = (item: any, globalIdx: number) => {
+    openModalWithAssessments([{ ...item, originalIdx: globalIdx }]);
+  };
+
   const closeModal = () => setShowModal(false);
+  const closePayment = () => setShowPayment(false);
 
   const handleAssign = () => {
-    setShowModal(false);
+    if (isTeamsRegular) {
+      setShowModal(false);
+      setSelectedCard('card-2');
+      setAddingNewCard(false);
+      setNewCardName(''); setNewCardNumber(''); setNewCardCvv(''); setNewCardExpiry('');
+      setSaveCard(false);
+      setAcceptTerms(true);
+      setShowPayment(true);
+    } else {
+      setShowModal(false);
+      setSelectedRows([]);
+      setShowSuccess(true);
+      setTimeout(() => {
+        setShowSuccess(false);
+        onNavigate('internal-reports');
+      }, 2800);
+    }
+  };
+
+  const handleCompletePayment = () => {
+    setShowPayment(false);
     setSelectedRows([]);
     setShowSuccess(true);
     setTimeout(() => {
@@ -364,6 +485,8 @@ const Assessments = ({ onNavigate }: AssessmentsProps) => {
   };
 
   const assignCount = activeTab === 'users' ? selectedUsers.length : selectedGroups.length;
+  const amountPerRow = modalAssessments.length * PRICE_PER_ASSESSMENT;
+  const totalAmount = assignCount * amountPerRow;
 
   const pageIndices = paginatedData.map((_, i) => (currentPage - 1) * ITEMS_PER_PAGE + i);
   const allPageSelected = pageIndices.length > 0 && pageIndices.every((i) => selectedRows.includes(i));
@@ -402,9 +525,9 @@ const Assessments = ({ onNavigate }: AssessmentsProps) => {
             </svg>
             <input type="text" className="search-input" placeholder="Search assessments..." value={search} onChange={(e) => setSearch(e.target.value)} />
           </div>
-          <LabeledFilterDropdown label="Level" value={level} onChange={setLevel} options={['All', 'Basic', 'Intermediate', 'Advance']} />
+          <LabeledFilterDropdown label="Level" value={level} onChange={setLevel} options={['All', ...LEVEL_ORDER]} />
           <LabeledFilterDropdown label="Domain" value={domain} onChange={setDomain} options={['All', 'Accounting', 'Auditing', 'Tax', 'Others']} />
-          <LabeledFilterDropdown label="Question Type" value={questionType} onChange={setQuestionType} options={['All', 'MCQ', 'SIM', 'SUB', 'AI Video']} />
+          <MultiCheckDropdown label="Question Type" values={questionTypes} onChange={setQuestionTypes} options={['MCQ', 'SIM', 'SUB', 'AI Video']} />
           <LabeledFilterDropdown label="Role" value={role} onChange={setRole} options={['All']} />
           <LabeledFilterDropdown label="Country" value={country} onChange={setCountry} options={['All']} />
           <button className="btn-apply">Apply</button>
@@ -459,27 +582,27 @@ const Assessments = ({ onNavigate }: AssessmentsProps) => {
                         })}
                       </div>
                     </td>
-                    <td>{item.duration}</td>
+                    <td>{calcDuration(item.questionTypes, {})}</td>
                     <td><span className={item.invited > 0 ? 'invited-green' : 'invited-zero'}>{item.invited}</span></td>
                     <td>{item.completedDen > 0 ? `${item.completedNum}/${item.completedDen}` : '-'}</td>
                     <td>
                       <div className="action-icons">
-                        <button className="action-icon-btn" title="Assign Users">
-                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7162EA" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <button className="action-icon-btn" title="Assign Users" disabled={selectedRows.length > 1} onClick={() => openSingleAssignModal(item, globalIdx)}>
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={selectedRows.length > 1 ? '#ccc' : '#7162EA'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                             <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
                             <circle cx="8.5" cy="7" r="4"></circle>
                             <line x1="20" y1="8" x2="20" y2="14"></line>
                             <line x1="23" y1="11" x2="17" y2="11"></line>
                           </svg>
                         </button>
-                        <button className="action-icon-btn" title="Send Notification">
-                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7162EA" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <button className="action-icon-btn" title="Send Notification" disabled={selectedRows.length > 1}>
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={selectedRows.length > 1 ? '#ccc' : '#7162EA'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                             <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
                             <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
                           </svg>
                         </button>
-                        <button className="action-icon-btn" title="View">
-                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7162EA" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <button className="action-icon-btn" title="View" disabled={selectedRows.length > 1} onClick={() => onViewDetail?.(item)}>
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={selectedRows.length > 1 ? '#ccc' : '#7162EA'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                             <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                             <circle cx="12" cy="12" r="3"></circle>
                           </svg>
@@ -637,7 +760,7 @@ const Assessments = ({ onNavigate }: AssessmentsProps) => {
                       {/* Filters row 2 */}
                       <div className="staff-filters-row staff-filters-row-2">
                         <FilterDropdown label="Role" value={filterRole} onChange={setFilterRole} placeholder="Select Role" options={['All', 'Manager', 'Associate', 'Senior Associate', 'Partner']} />
-                        <FilterDropdown label="Country" value={filterCountry} onChange={setFilterCountry} placeholder="Select Country" options={['All', 'United States', 'India', 'Canada', 'United Kingdom']} />
+                        <FilterDropdown label="Country" value={filterCountry} onChange={setFilterCountry} placeholder="Select Country" options={['All', 'Global (GLB)', 'United States (US)', 'Canada (CA)', 'United Kingdom (GB)']} />
                         <FilterDropdown label="State" value={filterState} onChange={setFilterState} placeholder="Select State" options={['All', 'California', 'New York', 'Texas']} />
                         <FilterDropdown label="City" value={filterCity} onChange={setFilterCity} placeholder="Select City" options={['All', 'San Francisco', 'New York City', 'Austin']} />
                       </div>
@@ -664,6 +787,8 @@ const Assessments = ({ onNavigate }: AssessmentsProps) => {
                               <th>Reporting Manager</th>
                               <th>Qualification</th>
                               <th>Designation</th>
+                              {isTeamsRegular && <th>No. of Assessments</th>}
+                              {isTeamsRegular && <th>Amount</th>}
                             </tr>
                           </thead>
                           <tbody>
@@ -686,10 +811,12 @@ const Assessments = ({ onNavigate }: AssessmentsProps) => {
                                   ) : '—'}
                                 </td>
                                 <td>{u.designation || '—'}</td>
+                                {isTeamsRegular && <td className="staff-td-readonly">{modalAssessments.length}</td>}
+                                {isTeamsRegular && <td className="staff-td-readonly">${amountPerRow}</td>}
                               </tr>
                             ))}
                             {filteredUsers.length === 0 && (
-                              <tr><td colSpan={6} className="staff-empty">No users found</td></tr>
+                              <tr><td colSpan={isTeamsRegular ? 8 : 6} className="staff-empty">No users found</td></tr>
                             )}
                           </tbody>
                         </table>
@@ -731,6 +858,8 @@ const Assessments = ({ onNavigate }: AssessmentsProps) => {
                               <th>Group Tags</th>
                               <th>Users</th>
                               <th>Created Date</th>
+                              {isTeamsRegular && <th>No. of Assessments</th>}
+                              {isTeamsRegular && <th>Amount</th>}
                             </tr>
                           </thead>
                           <tbody>
@@ -751,10 +880,12 @@ const Assessments = ({ onNavigate }: AssessmentsProps) => {
                                   <span className={g.users > 0 ? 'group-users-count' : 'group-users-zero'}>{g.users}</span>
                                 </td>
                                 <td>{g.createdDate}</td>
+                                {isTeamsRegular && <td className="staff-td-readonly">{modalAssessments.length}</td>}
+                                {isTeamsRegular && <td className="staff-td-readonly">${amountPerRow}</td>}
                               </tr>
                             ))}
                             {filteredGroups.length === 0 && (
-                              <tr><td colSpan={6} className="staff-empty">No groups found</td></tr>
+                              <tr><td colSpan={isTeamsRegular ? 8 : 6} className="staff-empty">No groups found</td></tr>
                             )}
                           </tbody>
                         </table>
@@ -766,14 +897,130 @@ const Assessments = ({ onNavigate }: AssessmentsProps) => {
 
             </div>{/* end modal-body */}
 
+            {/* Summary Bar — Teams Regular only */}
+            {isTeamsRegular && (
+              <div className="modal-pricing-bar">
+                <div className="pricing-card">
+                  <span className="pricing-label">No. of Assessments</span>
+                  <span className="pricing-value">{modalAssessments.length} Assessment{modalAssessments.length !== 1 ? 's' : ''}</span>
+                </div>
+                <div className="pricing-card pricing-card-center">
+                  <span className="pricing-label">Total {activeTab === 'users' ? 'Users' : 'Groups'} Selected</span>
+                  <span className="pricing-value">{assignCount}</span>
+                </div>
+                <div className="pricing-card">
+                  <span className="pricing-label">Total Amount</span>
+                  <span className="pricing-value pricing-total">${totalAmount}</span>
+                </div>
+              </div>
+            )}
+
             {/* Footer */}
             <div className="modal-footer">
               <button className="btn-modal-cancel" onClick={closeModal}>Cancel</button>
               <button className={`btn-modal-assign ${assignCount > 0 ? 'active' : ''}`} disabled={assignCount === 0} onClick={handleAssign}>
-                Assign{assignCount > 0 ? ` (${assignCount})` : ''}
+                {isTeamsRegular ? 'Proceed to Payment' : `Assign${assignCount > 0 ? ` (${assignCount})` : ''}`}
               </button>
             </div>
 
+          </div>
+        </div>
+      )}
+
+      {/* ── Payment Modal (Teams Regular only) ── */}
+      {showPayment && (
+        <div className="eh-payment-overlay" onClick={(e) => { if (e.target === e.currentTarget) closePayment(); }}>
+          <div className="eh-payment-modal">
+            <div className="eh-payment-header">
+              <div>
+                <h2 className="eh-payment-title">Review and Complete Payment</h2>
+                <p className="eh-payment-subtitle">Confirm details to enable seamless learning.</p>
+              </div>
+              <button className="eh-payment-close" onClick={closePayment}>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+              </button>
+            </div>
+
+            <div className="eh-payment-body">
+              <h3 className="eh-payment-section-title">Select Payment Card</h3>
+
+              {[
+                { id: 'card-0', last4: '8522', name: 'RAJ',            expiry: '11/26' },
+                { id: 'card-1', last4: '4242', name: 'THOMAS',         expiry: '11/26' },
+                { id: 'card-2', last4: '8521', name: 'THOMAS ANDERSON', expiry: '11/26' },
+              ].map((card) => (
+                <label key={card.id} className={`eh-card-option ${selectedCard === card.id && !addingNewCard ? 'selected' : ''}`}
+                  onClick={() => { setSelectedCard(card.id); setAddingNewCard(false); }}>
+                  <div className="eh-card-radio">
+                    <div className={`eh-radio-dot ${selectedCard === card.id && !addingNewCard ? 'active' : ''}`} />
+                  </div>
+                  <div className="eh-card-details">
+                    <span className="eh-card-number">XXXX-XXXX-XXXX-{card.last4}</span>
+                    <div className="eh-card-meta">
+                      <span className="eh-card-name">{card.name}</span>
+                      <span className="eh-card-expiry">{card.expiry}</span>
+                    </div>
+                  </div>
+                </label>
+              ))}
+
+              <label className={`eh-card-option eh-card-option-new ${addingNewCard ? 'selected' : ''}`}
+                onClick={() => { setAddingNewCard(true); setSelectedCard(''); }}>
+                <div className="eh-card-radio">
+                  <div className={`eh-radio-dot ${addingNewCard ? 'active' : ''}`} />
+                </div>
+                <span className="eh-card-new-label">Add new card</span>
+              </label>
+
+              {addingNewCard && (
+                <div className="eh-new-card-form">
+                  <div className="eh-new-card-row">
+                    <input className="eh-new-card-input" placeholder="Card Holder Name" value={newCardName} onChange={(e) => setNewCardName(e.target.value)} />
+                    <div className="eh-new-card-input-icon-wrap">
+                      <svg width="22" height="16" viewBox="0 0 38 24" fill="none" xmlns="http://www.w3.org/2000/svg" style={{position:'absolute',left:10,top:'50%',transform:'translateY(-50%)'}}>
+                        <circle cx="15" cy="12" r="10" fill="#EB001B" fillOpacity="0.9"/>
+                        <circle cx="23" cy="12" r="10" fill="#F79E1B" fillOpacity="0.9"/>
+                      </svg>
+                      <input className="eh-new-card-input with-icon" placeholder="Card Number" value={newCardNumber} onChange={(e) => setNewCardNumber(e.target.value)} />
+                    </div>
+                  </div>
+                  <div className="eh-new-card-row">
+                    <input className="eh-new-card-input" placeholder="CVV" value={newCardCvv} onChange={(e) => setNewCardCvv(e.target.value)} />
+                    <input className="eh-new-card-input" placeholder="MM/YY" value={newCardExpiry} onChange={(e) => setNewCardExpiry(e.target.value)} />
+                  </div>
+                  <label className="eh-save-card-label">
+                    <input type="checkbox" checked={saveCard} onChange={(e) => setSaveCard(e.target.checked)} className="eh-save-card-checkbox" />
+                    <span>Save card details</span>
+                  </label>
+                </div>
+              )}
+
+              <div className="eh-powered-by">
+                <span className="eh-powered-label">Powered by</span>
+                <div className="eh-powered-logos">
+                  <span className="eh-pci-badge">PCI DSS</span>
+                  <span className="eh-stripe-logo">stripe</span>
+                </div>
+              </div>
+
+              <label className="eh-terms-label">
+                <input type="checkbox" checked={acceptTerms} onChange={(e) => setAcceptTerms(e.target.checked)} className="eh-terms-checkbox" />
+                <span>I accept the MYCPE ONE <a href="#terms" className="eh-terms-link" onClick={(e) => e.preventDefault()}>Terms of Services</a> and <a href="#privacy" className="eh-terms-link" onClick={(e) => e.preventDefault()}>Privacy Policy</a></span>
+              </label>
+            </div>
+
+            <div className="eh-payment-footer">
+              <button className="eh-btn-payment-back" onClick={() => { closePayment(); setShowModal(true); }}>Back</button>
+              <button
+                className={`eh-btn-complete-payment ${acceptTerms && (selectedCard || addingNewCard) ? 'active' : ''}`}
+                disabled={!acceptTerms || (!selectedCard && !addingNewCard)}
+                onClick={handleCompletePayment}
+              >
+                Complete Payment: ${totalAmount}
+              </button>
+            </div>
           </div>
         </div>
       )}
